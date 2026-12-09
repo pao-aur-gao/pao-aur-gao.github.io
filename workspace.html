@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Volunteer Workspace | Pao Aur Gao</title>
-  <meta name="robots" content="noindex">
   <link rel="icon" href="favicon.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="logo.png">
+  <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1693,7 +1694,20 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
   .dashboard-backdrop { position: fixed; inset: 4rem 0 0; z-index: 34; background: rgb(0 0 0 / 50%); }
   #dash-sidebar { width: min(252px, calc(100vw - 48px)); z-index: 35; background: var(--pag-bg); overscroll-behavior: contain; }
   #dash-sidebar > * { flex-shrink: 0; }
-  @media (max-width: 1023px) { #dash-sidebar:not(.hidden) { display: flex; } }
+  .purchase-new-book-fields { grid-column: 1 / -1; }
+  .purchase-new-book-fields[hidden] { display: none; }
+  .view-switch { width: 40px; padding: .45rem; justify-content: center; }
+  @media (max-width: 1023px) {
+    #dash-sidebar:not(.hidden) {
+      display: flex;
+      top: 4rem;
+      bottom: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+    body:has(#dash-sidebar:not(.hidden):not([aria-hidden="true"])) { overscroll-behavior-y: contain; }
+  }
   @media (min-width: 1024px) {
     #dash-sidebar, #dash-sidebar:not(.hidden) { display: flex; position: sticky; top: 4rem; left: auto; align-self: flex-start; height: calc(100vh - 4rem); height: calc(100dvh - 4rem); box-shadow: none; }
     .dashboard-backdrop, #mobile-menu-btn { display: none; }
@@ -1755,6 +1769,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
 </style>
 </head>
 <body class="bg-obsidian text-zinc-100 min-h-screen overflow-x-hidden antialiased selection:bg-white/20 selection:text-white">
+  <noscript><style>#logon-screen{display:none}</style><main style="max-width:36rem;margin:auto;padding:3rem 1.25rem"><h1>Volunteer Workspace</h1><p>Enable JavaScript to use the volunteer workspace.</p><p><a href="home.html">Open public website</a></p></main></noscript>
 
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
@@ -1796,8 +1811,8 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       <!-- Section tabs, underlined like a video app's -->
       <nav id="public-desktop-nav" class="hidden section-tabs" aria-label="Public website navigation">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 flex">
-          <button type="button" onclick="navPublic('home')" data-pnav="home" class="section-tab">Home</button>
-          <button type="button" onclick="navPublic('books')" data-pnav="books" class="section-tab">Books</button>
+          <a href="home.html" data-pnav="home" class="section-tab">Home</a>
+          <a href="books.html" data-pnav="books" class="section-tab">Books</a>
         </div>
       </nav>
     </header>
@@ -1815,6 +1830,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
 
 
     <!-- PUBLIC MINIMAL FOOTER -->
+    <span id="contact"></span>
     <footer id="public-footer" class="hidden border-t border-white/[0.07] bg-[#050507] mt-12">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6 text-xs text-zinc-500">
         <div class="space-y-1">
@@ -1940,7 +1956,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       ['facebook', 'Facebook link', 'url'],
       ['city', 'Where we are', 'text']
     ];
-    const IMG_HERO = 'guitar.webp';
+    const IMG_HERO = 'bookstall-hero.webp';
 
     const ALL_ROLES = ['Administrator', 'Event Coordinator', 'Inventory & Finance Manager', 'Volunteer Coordinator', 'General Volunteer'];
     const EVENT_STATUSES = ['Planned', 'Confirmed', 'Completed', 'Cancelled'];
@@ -2216,7 +2232,9 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
           if (!c) return resolve();
           const ref = String(c.key);
           mediaBlobs[ref] = c.value;
-          try { mediaURLs[ref] = URL.createObjectURL(c.value); } catch (e) {}
+          if (!mediaURLs[ref]) {
+            try { mediaURLs[ref] = URL.createObjectURL(c.value); } catch (e) {}
+          }
           c.continue();
         };
         req.onerror = () => resolve();
@@ -2453,9 +2471,9 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
           action.dataset.actionBusy = 'true';
           try {
             if (action.dataset.entryAction === 'continue') {
-              enterAsVisitor('home');
+              navPublic('home');
             } else if (action.dataset.entryAction === 'volunteer') {
-              navDash('overview');
+              window.location.assign('workspace.html');
             }
           } finally {
             // Release it, or the button is dead after the first press.
@@ -2494,37 +2512,24 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       lucide.createIcons();
     }
 
-    function enterAsVisitor(targetPage) {
-      setMode('public');
-      ui.screen = 'public';
-      ui.publicPage = ['home', 'books'].includes(targetPage) ? (targetPage || 'home') : 'home';
-      ui.bookId = '';
-      renderApp();
-      syncHash();
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-    function returnToLogon() {
-      setMode('');
-      ui.screen = 'logon';
-      closeMobileMenu();
-      renderApp();
-      syncHash();
-    }
-    function exitWorkspace() { setMode('public'); ui.screen = 'public'; ui.publicPage = 'home'; closeMobileMenu(); renderApp(); syncHash(); window.scrollTo({ top: 0 }); }
     function signOutVolunteer() {
       askConfirm('Sign out?', '<p>Return to the website entry screen.</p>', 'Sign out', () => {
-        returnToLogon();
-        showToast('Signed out');
+        setMode('');
+        window.location.assign('./');
       });
     }
     function handleBrandClick() { if (ui.screen === 'public') navPublic('home'); else navDash('overview'); }
-    function navPublic(page) { ui.screen = 'public'; ui.publicPage = page; setMode(getMode() || 'public'); renderApp(); syncHash(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function navPublic(page) {
+      window.location.assign(page === 'books' ? 'books.html' : 'home.html');
+    }
     function navDash(page) { setMode('volunteer'); ui.screen = 'dashboard'; ui.dashPage = page; closeMobileMenu(); renderApp(); syncHash(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     function setSubTab(key, val) { ui[key] = val; renderApp(); }
     const desktopWorkspace = window.matchMedia('(min-width: 1024px)');
 
     function setMobileSidebar(open) {
-      document.getElementById('dash-sidebar').classList.toggle('hidden', !open);
+      const sidebar = document.getElementById('dash-sidebar');
+      sidebar.classList.toggle('hidden', !open);
+      if (open) sidebar.scrollTop = 0;
       document.getElementById('dashboard-backdrop').classList.toggle('hidden', !open);
       document.getElementById('mobile-menu-btn').setAttribute('aria-expanded', String(open));
     }
@@ -3040,6 +3045,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     // the back button works, and a stall link can be shared
     // =========================================================================
     const MODE_KEY = 'pao_aur_gao_mode';
+    const PUBLIC_CATALOGUE = [{"id": "catalogue-ap-eng-001", "title": "Truth Without Apology", "language": "English"}, {"id": "catalogue-ap-eng-002", "title": "Karma: Why Everything You Know About It Is Wrong", "language": "English"}, {"id": "catalogue-ap-eng-003", "title": "Advait in Everyday Life", "language": "English"}, {"id": "catalogue-ap-eng-004", "title": "Ananda: Happiness Without Reason", "language": "English"}, {"id": "catalogue-ap-eng-005", "title": "Maya: I Bow To Thee You Cannot Be Overcome", "language": "English"}, {"id": "catalogue-ap-hin-001", "title": "वेदान्त (Vedanta)", "language": "Hindi"}, {"id": "catalogue-ap-hin-002", "title": "मन (Mann)", "language": "Hindi"}, {"id": "catalogue-ap-hin-003", "title": "अकेलापन और निर्भरता (Akelapan Aur Nirbharta)", "language": "Hindi"}, {"id": "catalogue-ap-hin-004", "title": "डर (Dar)", "language": "Hindi"}, {"id": "catalogue-ap-hin-005", "title": "श्रीमद्भगवद्गीता भाग - 1", "language": "Hindi"}];
     const PUBLIC_PAGES = ['home', 'books'];
     const DASH_PAGES = ['overview', 'inventory', 'sales', 'events', 'locations', 'volunteers', 'expenses', 'posts', 'reports', 'access', 'contact'];
     let suppressHashSync = false;
@@ -3048,7 +3054,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     function setMode(m) { try { m ? localStorage.setItem(MODE_KEY, m) : localStorage.removeItem(MODE_KEY); } catch (e) {} }
 
     function currentRoute() {
-      if (ui.screen === 'public') return ui.publicPage === 'book' && ui.bookId ? '#/books/' + ui.bookId : '#/' + ui.publicPage;
+      if (ui.screen === 'public') return ui.publicPage === 'book' && ui.bookId ? '#/books/' + encodeURIComponent(ui.bookId) : '#/' + ui.publicPage;
       if (ui.screen === 'dashboard') return '#/dash/' + ui.dashPage;
       return '#/';
     }
@@ -3064,12 +3070,27 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       if (!clean) return { screen: 'logon' };
       const parts = clean.split('/');
       if (parts[0] === 'dash') return { screen: 'dashboard', page: DASH_PAGES.indexOf(parts[1]) >= 0 ? parts[1] : 'overview' };
-      if (parts[0] === 'books' && parts[1]) return { screen: 'public', page: 'book', bookId: decodeURIComponent(parts[1]) };
+      if (parts[0] === 'books' && parts[1]) {
+        try { return { screen: 'public', page: 'book', bookId: decodeURIComponent(parts[1]) }; }
+        catch { return { screen: 'public', page: 'books' }; }
+      }
       return { screen: 'public', page: PUBLIC_PAGES.indexOf(parts[0]) >= 0 ? parts[0] : 'home' };
     }
     function applyRoute(h) {
       closeMobileMenu();
       const r = parseHash(h);
+      const file = location.pathname.split('/').pop();
+      if (r.screen === 'dashboard' && file !== 'workspace.html') {
+        location.replace('workspace.html#/dash/' + r.page);
+        return;
+      }
+      if (r.screen === 'public') {
+        const destination = r.page === 'home' ? 'home.html' : 'books.html';
+        if (file !== destination) {
+          location.replace(destination + (r.page === 'book' ? '#/books/' + encodeURIComponent(r.bookId) : ''));
+          return;
+        }
+      }
       const mode = getMode();
       if (r.screen === 'logon') { ui.screen = 'logon'; renderApp(); return; }
       if (r.screen === 'dashboard') {
@@ -3081,7 +3102,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       }
       if (!mode) setMode('public');
       ui.screen = 'public'; ui.publicPage = r.page;
-      if (r.page === 'book') { ui.bookId = r.bookId; if (!getBook(ui.bookId)) { ui.publicPage = 'books'; ui.bookId = ''; } }
+      if (r.page === 'book') { ui.bookId = r.bookId; if (!getPublicBook(ui.bookId)) { ui.publicPage = 'books'; ui.bookId = ''; } }
       renderApp();
     }
     window.addEventListener('hashchange', () => { if (!suppressHashSync) applyRoute(location.hash); });
@@ -3203,6 +3224,14 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     // =========================================================================
     // MASTER RENDERER
     // =========================================================================
+    function viewSwitchLink(toPublic) {
+      const label = toPublic ? 'Open public website' : 'Open volunteer workspace';
+      const icon = toPublic
+        ? '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20m-10-10a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z"/></svg>'
+        : '<i aria-hidden="true" data-lucide="users" class="w-4 h-4"></i>';
+      return `<a href="${toPublic ? 'home.html' : 'workspace.html'}" class="btn-secondary view-switch text-xs" title="${label}" aria-label="${label}">${icon}</a>`;
+    }
+
     function renderApp() {
       const logonEl = document.getElementById('logon-screen');
       const wrapperEl = document.getElementById('main-app-wrapper');
@@ -3243,7 +3272,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
         dashRoot.classList.add('hidden');
         pubDesktopNav.classList.remove('hidden');
         if (headerSub) headerSub.textContent = 'Acharya Prashant Bookstall Initiative';
-        headerRight.innerHTML = `${themeButtonHTML()}`;
+        headerRight.innerHTML = `${themeButtonHTML()}${viewSwitchLink(false)}`;
         document.querySelectorAll('[data-pnav]').forEach(el => {
           const on = el.getAttribute('data-pnav') === (ui.publicPage === 'book' ? 'books' : ui.publicPage);
           el.classList.toggle('active', on);
@@ -3260,12 +3289,11 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
         if (headerSub) headerSub.textContent = 'Volunteer Management Workspace';
         headerRight.innerHTML = `
           ${themeButtonHTML()}
-          <a href="home.html" class="btn-secondary text-xs py-1.5 px-2.5" title="Open the public website" aria-label="Open the public website"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>
           <button type="button" onclick="openCommandPalette()" class="btn-secondary text-xs py-1.5 px-3 hidden md:inline-flex text-zinc-400">
             <i data-lucide="search" class="w-3.5 h-3.5"></i> <span>Quick Jump...</span> <span class="kbd-chip ml-1">/</span>
           </button>
           <button type="button" onclick="openDataToolsModal()" class="btn-secondary text-xs py-1.5 px-2.5" title="Data & Backups"><i data-lucide="database" class="w-3.5 h-3.5"></i></button>
-          <button type="button" onclick="exitWorkspace()" class="btn-secondary text-xs py-1.5 px-2.5" title="Leave workspace"><i data-lucide="log-out" class="w-3.5 h-3.5"></i></button>
+          ${viewSwitchLink(true)}
         `;
         renderActiveVolunteer();
         const isAdministrator = userHasRole(['Administrator']);
@@ -3315,6 +3343,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     function nextStallPanelHTML(opts) {
       opts = opts || {};
       const m = getMetrics(), ev = m.upcomingEvents[0], loc = ev ? getLocation(ev.locationId) : null;
+      const savedBanner = mediaSrc(ev?.posterUrl);
       const rows = ev ? [
         ['Bookstall', ev.name],
         ['Date', ev.date || 'To be announced'],
@@ -3324,7 +3353,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       ].filter(Boolean) : [];
       return `
         <section class="stall-hero">
-          <img src="${IMG_HERO}" alt="" aria-hidden="true" class="stall-hero-img" />
+          <img src="${esc(savedBanner || IMG_HERO)}" alt="" aria-hidden="true" class="stall-hero-img"${savedBanner ? ' onerror="this.onerror=null;this.src=IMG_HERO;"' : ''} />
           <div class="stall-hero-veil"></div>
           <div class="stall-hero-body">
             ${ev ? `
@@ -3468,9 +3497,27 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     }
 
 
+    function bookIdentity(title, language) {
+      return JSON.stringify([title.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase(), language.toLowerCase()]);
+    }
+
+    function publicCatalogue() {
+      const listed = new Set(state.books.map(book => bookIdentity(book.title, book.language || '')));
+      return [...state.books, ...PUBLIC_CATALOGUE.filter(book => !listed.has(bookIdentity(book.title, book.language)))];
+    }
+
+    function getPublicBook(id) {
+      const book = getBook(id);
+      if (book) return book;
+      const catalogueBook = PUBLIC_CATALOGUE.find(entry => entry.id === id);
+      if (!catalogueBook) return null;
+      const key = bookIdentity(catalogueBook.title, catalogueBook.language);
+      return state.books.find(entry => bookIdentity(entry.title, entry.language || '') === key) || catalogueBook;
+    }
+
     function getFilteredPublicBooks() {
       const q = (ui.bookSearch || '').trim().toLowerCase();
-      return state.books.filter(b => {
+      return publicCatalogue().filter(b => {
         if (ui.bookLang !== 'All' && b.language !== ui.bookLang) return false;
         if (!q) return true;
         return [b.title, b.indexText, b.description, b.language, b.bookCode]
@@ -3495,7 +3542,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
 
     function renderPublicBookResults(list) {
       if (!list.length) return `<div class="mono-card p-8 text-center"><div class="font-semibold text-white">No books found</div><p class="text-sm text-zinc-400 mt-1">Try another title, chapter or language.</p><button type="button" onclick="clearPublicBookSearch()" class="btn-secondary text-xs mt-4">Clear search and filters</button></div>`;
-      return list.map((b) => renderPublicBookCard(b, state.books.indexOf(b))).join('');
+      return list.map((book, index) => renderPublicBookCard(book, index)).join('');
     }
 
     function handlePublicBookSearch(input) {
@@ -3530,13 +3577,13 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
 
     function renderPublicBooks() {
       const list = getFilteredPublicBooks();
-      const langs = ['All', ...Array.from(new Set(state.books.map(b => b.language).filter(Boolean)))];
+      const langs = ['All', ...Array.from(new Set(publicCatalogue().map(b => b.language).filter(Boolean)))];
       return `
         <div class="pag-catalogue space-y-5 animate-fade-up">
           <div class="pag-catalogue-header">
             <div class="text-[10px] font-semibold uppercase tracking-[.2em] text-zinc-400">The collection</div>
             <h1>Books</h1>
-            <p>Explore Acharya Prashant’s books available at our physical bookstalls. Prices are informational for in-person stalls.</p>
+            <p>Explore Acharya Prashant’s books featured at our physical bookstalls.</p>
           </div>
           <div class="pag-catalogue-controls">
             <div class="pag-catalogue-search">
@@ -3633,9 +3680,9 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     }
 
     function renderPublicBookPage() {
-      const b = getBook(ui.bookId);
+      const b = getPublicBook(ui.bookId);
       if (!b) return `<div class="mono-card p-8 text-center text-sm text-zinc-400">That book is no longer listed.<div class="mt-4"><button type="button" onclick="navPublic('books')" class="btn-secondary">Back to books</button></div></div>`;
-      const idx = state.books.indexOf(b);
+      const idx = Math.max(0, publicCatalogue().indexOf(b));
       const descImgs = (b.descImages || []).map(mediaSrc).filter(Boolean);
       const idxImgs = (b.indexImages || []).map(mediaSrc).filter(Boolean);
       const section = (title, imgs, fallback) => `
@@ -4150,8 +4197,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 border-b border-white/[0.08]">
             <div><div class="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-semibold">Central Inventory</div><h1 class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5 tracking-[-0.02em]">Book &amp; Inventory Management</h1></div>
             <div class="flex flex-wrap gap-2 no-print">
-              ${canEdit ? `<button type="button" onclick="openBookModal()" class="btn-primary text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Book</button>` : ''}
-              ${canEdit ? `<button type="button" onclick="openPurchaseModal()" class="btn-secondary text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i> PAF Purchase</button>` : ''}
+              ${canEdit ? `<button type="button" onclick="openPurchaseModal()" class="btn-primary text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i> PAF Purchase</button>` : ''}
               <button type="button" onclick="${ui.invTab === 'allocations' ? 'exportAllocationsExcel()' : 'exportInventoryExcel()'}" class="btn-secondary text-xs"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel</button>
               <button type="button" onclick="triggerPrintPDF()" class="btn-secondary text-xs"><i data-lucide="printer" class="w-3.5 h-3.5"></i> PDF</button>
             </div>
@@ -4168,8 +4214,9 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     }
 
     function openBookModal(bookId) {
-      const b = bookId ? getBook(bookId) : null;
-      openModal(b ? 'Edit Book' : 'Add Book to Central Inventory', `
+      const b = getBook(bookId);
+      if (!b) return;
+      openModal('Edit Book', `
         <form onsubmit="saveBookForm(event, '${esc(bookId || '')}')" class="space-y-3.5">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="block text-xs text-zinc-400 mb-1">Book Title *</label><input name="title" required value="${esc(b ? b.title : '')}" class="mono-input" /></div>
@@ -4205,17 +4252,10 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       const indexFiles = Array.from((e.target.querySelector('[name=indexFiles]') || {}).files || []);
       const finish = (coverData) => {
         const payload = { bookCode: String(fd.get('bookCode') || '').trim(), title: String(fd.get('title')).trim(), language: String(fd.get('language')), purchasePrice: Number(fd.get('purchasePrice')) || 0, sellingPrice: Number(fd.get('sellingPrice')) || 0, stock: Math.max(0, Number(fd.get('stock')) || 0), indexText: String(fd.get('indexText') || '').trim() };
-        let target;
-        if (bookId) {
-          target = getBook(bookId);
-          if (target) { Object.assign(target, payload); if (coverData) { mediaDrop(target.cover); target.cover = coverData; } }
-        } else {
-          const newId = uid('bk');
-          target = { id: newId, cover: coverData || '', descImages: [], indexImages: [], ...payload };
-          state.books.push(target);
-          if (payload.stock > 0) state.stockMovements.push({ id: uid('mov'), date: todayStr(), bookId: newId, type: 'Opening Stock', delta: payload.stock, ref: 'INIT', reason: 'New book added' });
-        }
+        const target = getBook(bookId);
         if (!target) { closeModal(); return; }
+        Object.assign(target, payload);
+        if (coverData) { mediaDrop(target.cover); target.cover = coverData; }
         if (!Array.isArray(target.descImages)) target.descImages = [];
         if (!Array.isArray(target.indexImages)) target.indexImages = [];
         // The description and index are pictures volunteers upload; several pages are normal.
@@ -4224,7 +4264,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
         indexFiles.forEach(f => pending.push(new Promise(res => readImageFile(f, 1400, r => { if (r) target.indexImages.push(r); res(); }))));
         Promise.all(pending).then(() => {
           saveState(); closeModal(); renderApp();
-          showToast(bookId ? 'Book updated' : 'Book added');
+          showToast('Book updated');
         });
       };
       if (file && file.size > 0) readImageFile(file, 700, finish); else finish('');
@@ -4249,45 +4289,43 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
 
     function saveStockAdjust(e, bookId) { e.preventDefault(); const b = getBook(bookId); if (!b) return; const fd = new FormData(e.target), type = String(fd.get('type')), qty = Math.max(1, Number(fd.get('qty')) || 1), delta = type === 'Adjustment (+)' ? qty : -qty; b.stock = Math.max(0, b.stock + delta); state.stockMovements.push({ id: uid('mov'), date: todayStr(), bookId, type, delta, ref: 'ADJ', reason: String(fd.get('reason')).trim() }); saveState(); closeModal(); renderApp(); showToast('Stock adjusted'); }
 
-    function purchaseLineHTML(bookId, qty, unitPrice) {
-      const selected = getBook(bookId) || state.books[0];
-      const selectedId = selected ? selected.id : '';
-      const price = Number(unitPrice != null ? unitPrice : (selected ? selected.purchasePrice : 150)) || 150;
+    function purchaseLineHTML() {
+      const hasBooks = state.books.length > 0;
       return `<div class="pag-purchase-form-row purchase-line-row">
-        <div class="purchase-book-field">
-          <label class="block text-xs text-zinc-400 mb-1">Book *</label>
+        <label class="purchase-book-field text-xs text-zinc-400">Book
           <select name="purchaseBookId" required onchange="syncPurchasePrice(this)" class="mono-input">
-            ${state.books.map(b => `<option value="${esc(b.id)}" data-price="${Number(b.purchasePrice) || 150}" ${b.id === selectedId ? 'selected' : ''}>${esc(b.title)} (${esc(b.language)})</option>`).join('')}
+            ${hasBooks ? '<option value="">Select a title</option>' : ''}
+            ${state.books.map(book => `<option value="${esc(book.id)}" data-price="${Number(book.purchasePrice) || ''}">${esc(book.title)} (${esc(book.language)})</option>`).join('')}
+            <option value="__new__">New book title</option>
           </select>
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Quantity *</label>
-          <input name="purchaseQty" type="number" min="1" step="1" required value="${Math.max(1, Number(qty) || 1)}" oninput="updatePurchaseFormTotal()" class="mono-input" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Unit cost (₹) *</label>
-          <input name="purchaseUnitPrice" type="number" min="1" step="0.01" required value="${price}" oninput="updatePurchaseFormTotal()" class="mono-input" />
-        </div>
+        </label>
+        <label class="text-xs text-zinc-400">Quantity<input name="purchaseQty" type="number" min="1" step="1" required value="1" oninput="updatePurchaseFormTotal()" class="mono-input" /></label>
+        <label class="text-xs text-zinc-400">Unit cost (₹)<input name="purchaseUnitPrice" type="number" min="0.01" step="0.01" required oninput="updatePurchaseFormTotal()" class="mono-input" /></label>
         <div class="purchase-remove-field"><button type="button" onclick="removePurchaseLine(this)" class="btn-secondary text-xs" aria-label="Remove this book from purchase"><i data-lucide="x" class="w-3.5 h-3.5"></i><span class="sm:hidden">Remove book</span></button></div>
-        <div class="pag-purchase-line-total"><span>Line total:</span><strong class="text-white tabular-nums">${fmtINR(Math.max(1, Number(qty) || 1) * price)}</strong></div>
+        <fieldset class="purchase-new-book-fields grid grid-cols-1 sm:grid-cols-3 gap-2" ${hasBooks ? 'hidden disabled' : ''}>
+          <legend class="sr-only">New book details</legend>
+          <label class="text-xs text-zinc-400">Book title<input name="purchaseTitle" required class="mono-input" /></label>
+          <label class="text-xs text-zinc-400">Language<select name="purchaseLanguage" class="mono-input"><option>English</option><option>Hindi</option><option>Other</option></select></label>
+          <label class="text-xs text-zinc-400">Standard selling price (₹)<input name="purchaseSellingPrice" type="number" min="1" step="1" required class="mono-input" /></label>
+        </fieldset>
+        <div class="pag-purchase-line-total"><span>Line total:</span><strong class="text-white tabular-nums">${fmtINR(0)}</strong></div>
       </div>`;
     }
 
     function openPurchaseModal() {
-      if (!state.books.length) { showToast('Add at least one book first', 'warn'); return; }
       openModal('Record PAF Purchase', `
         <form id="paf-purchase-form" onsubmit="savePurchaseForm(event)" class="space-y-4">
-          <p class="text-xs text-zinc-400 leading-relaxed">Record one invoice with as many different book titles as were received. Each line updates that book's stock and purchase price.</p>
+          <p class="text-xs text-zinc-400 leading-relaxed">Select an existing book or enter a new title. Saving the invoice updates central stock and lists new titles in the public catalogue.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="block text-xs text-zinc-400 mb-1">Purchase Date *</label><input name="date" type="date" required value="${todayStr()}" class="mono-input" /></div>
             <div><label class="block text-xs text-zinc-400 mb-1">Invoice / Reference No.</label><input name="invoiceNo" placeholder="e.g. PAF-2026-001" class="mono-input font-mono" /></div>
           </div>
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2"><div><h4 class="text-sm font-semibold text-white">Books received</h4><p class="text-[11px] text-zinc-500">Add one row for every book title on the invoice.</p></div><button type="button" onclick="addPurchaseLine()" class="btn-secondary text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Add another book</button></div>
-            <div id="purchase-line-items" class="space-y-2.5">${purchaseLineHTML(state.books[0].id, 10, state.books[0].purchasePrice)}</div>
+            <div id="purchase-line-items" class="space-y-2.5">${purchaseLineHTML()}</div>
           </div>
           <div><label class="block text-xs text-zinc-400 mb-1">Notes (Optional)</label><textarea name="notes" rows="2" class="mono-input" placeholder="Invoice details or receiving notes"></textarea></div>
-          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div><div class="text-[10px] uppercase tracking-wider text-zinc-500">Purchase total</div><div id="purchase-form-total" class="text-xl font-display font-bold text-white tabular-nums">${fmtINR(Math.max(1, Number(10)) * (Number(state.books[0].purchasePrice) || 150))}</div></div><span class="text-[11px] text-zinc-500">Across all book lines</span></div>
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/[0.08]"><div><div class="text-[10px] uppercase tracking-wider text-zinc-500">Purchase total</div><div id="purchase-form-total" class="text-xl font-display font-bold text-white tabular-nums">${fmtINR(0)}</div></div><span class="text-[11px] text-zinc-500">Across all book lines</span></div>
           <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button><button type="submit" class="btn-primary"><i data-lucide="package-check" class="w-3.5 h-3.5"></i> Save Purchase &amp; Update Stock</button></div>
         </form>`);
       lucide.createIcons();
@@ -4297,7 +4335,7 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
     function addPurchaseLine() {
       const box = document.getElementById('purchase-line-items');
       if (!box) return;
-      box.insertAdjacentHTML('beforeend', purchaseLineHTML(state.books[0].id, 1, state.books[0].purchasePrice));
+      box.insertAdjacentHTML('beforeend', purchaseLineHTML());
       lucide.createIcons();
       updatePurchaseFormTotal();
     }
@@ -4314,11 +4352,12 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       updatePurchaseFormTotal();
     }
 
-    function syncPurchasePrice(sel) {
-      const opt = sel && sel.options[sel.selectedIndex];
-      const row = sel && sel.closest('.purchase-line-row');
-      const inp = row && row.querySelector('[name="purchaseUnitPrice"]');
-      if (opt && inp) inp.value = opt.getAttribute('data-price') || 150;
+    function syncPurchasePrice(select) {
+      const row = select.closest('.purchase-line-row');
+      const fields = row.querySelector('.purchase-new-book-fields');
+      fields.hidden = fields.disabled = select.value !== '__new__';
+      const cost = select.selectedOptions[0]?.dataset.price;
+      if (cost) row.querySelector('[name="purchaseUnitPrice"]').value = cost;
       updatePurchaseFormTotal();
     }
 
@@ -4338,42 +4377,72 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       if (totalEl) totalEl.textContent = fmtINR(total);
     }
 
-    function savePurchaseForm(e) {
-      e.preventDefault();
-      const form = e.target, fd = new FormData(form);
-      const bookIds = fd.getAll('purchaseBookId').map(String);
-      const qtyValues = fd.getAll('purchaseQty');
-      const priceValues = fd.getAll('purchaseUnitPrice');
-      if (!bookIds.length || bookIds.length !== qtyValues.length || bookIds.length !== priceValues.length) {
-        showToast('Add at least one complete book line', 'err');
-        return;
-      }
+    function savePurchaseForm(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const rows = [...form.querySelectorAll('.purchase-line-row')];
+      if (!rows.length) { showToast('Add at least one book line', 'warn'); return; }
+
+      const byId = new Map(state.books.map(book => [book.id, book]));
+      const existing = new Set(state.books.map(book => bookIdentity(book.title, book.language || '')));
+      const newTitles = new Map();
+      const updates = new Map();
       const items = [];
-      for (let i = 0; i < bookIds.length; i++) {
-        const book = getBook(bookIds[i]);
-        const qty = Number(qtyValues[i]);
-        const unitPrice = Number(priceValues[i]);
-        if (!book || !Number.isInteger(qty) || qty < 1 || !Number.isFinite(unitPrice) || unitPrice <= 0) {
-          showToast('Check the book, quantity and unit cost on every line', 'err');
-          return;
+      for (const row of rows) {
+        const input = name => row.querySelector(`[name="${name}"]`).value;
+        const selection = input('purchaseBookId');
+        const qty = Number(input('purchaseQty'));
+        const unitPrice = Number(input('purchaseUnitPrice'));
+        if (!Number.isSafeInteger(qty) || qty < 1 || !Number.isFinite(unitPrice) || unitPrice <= 0) {
+          showToast('Check the quantity and unit cost on every line', 'err'); return;
         }
+
+        let book = byId.get(selection);
+        if (selection === '__new__') {
+          const title = input('purchaseTitle').trim();
+          const language = input('purchaseLanguage');
+          const sellingPrice = Number(input('purchaseSellingPrice'));
+          if (!title || !Number.isFinite(sellingPrice) || sellingPrice < 1) {
+            showToast('Enter a title and selling price for each new book', 'err'); return;
+          }
+          const key = bookIdentity(title, language);
+          if (existing.has(key)) { showToast('Choose the existing book for “' + title + '”.', 'warn'); return; }
+          book = newTitles.get(key);
+          if (book && book.sellingPrice !== sellingPrice) {
+            showToast('Use the same selling price for every line of “' + title + '”.', 'warn'); return;
+          }
+          if (!book) {
+            book = { id: uid('bk'), bookCode: '', title, language, stock: 0, sellingPrice, cover: '', descImages: [], indexImages: [] };
+            newTitles.set(key, book);
+          }
+        }
+        if (!book) { showToast('Select a book on every line', 'warn'); return; }
+        const current = updates.get(book.id) || book;
+        const stock = (Number(current.stock) || 0) + qty;
+        if (!Number.isSafeInteger(stock)) { showToast('Quantity is too large', 'err'); return; }
+        updates.set(book.id, { ...current, stock, purchasePrice: unitPrice });
         items.push({ bookId: book.id, qty, unitPrice });
       }
-      const date = String(fd.get('date') || todayStr());
-      const invoiceNo = String(fd.get('invoiceNo') || ('PAF-' + date)).trim();
-      const totalAmount = items.reduce((sum, it) => sum + (it.qty * it.unitPrice), 0);
-      const purchase = { id: uid('pur'), date, invoiceNo, notes: String(fd.get('notes') || '').trim(), items, totalAmount };
-      items.forEach(it => {
-        const book = getBook(it.bookId);
-        book.stock = (Number(book.stock) || 0) + it.qty;
-        book.purchasePrice = it.unitPrice;
-        logMovement(it.bookId, it.qty, 'Purchase', invoiceNo, 'PAF Purchase Received', date);
-      });
-      state.purchases.push(purchase);
-      saveState(); closeModal(); renderApp();
-      const titleCount = new Set(items.map(it => it.bookId)).size;
-      const copyCount = items.reduce((sum, it) => sum + it.qty, 0);
-      showToast(`Purchase saved: ${titleCount} ${titleCount === 1 ? 'title' : 'titles'}, ${copyCount} copies`);
+
+      const date = String(data.get('date') || todayStr());
+      const invoiceNo = String(data.get('invoiceNo') || '').trim() || 'PAF-' + date;
+      const totalAmount = items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
+      if (!Number.isFinite(totalAmount)) { showToast('Purchase total is too large', 'err'); return; }
+      const purchase = { id: uid('pur'), date, invoiceNo, notes: String(data.get('notes') || '').trim(), items, totalAmount };
+      const previous = state;
+      state = {
+        ...state,
+        books: [...state.books.map(book => updates.get(book.id) || book), ...Array.from(newTitles.values(), book => updates.get(book.id))],
+        purchases: [...state.purchases, purchase],
+        stockMovements: [...state.stockMovements]
+      };
+      items.forEach(item => logMovement(item.bookId, item.qty, 'Purchase', invoiceNo, 'PAF Purchase Received', date));
+      if (!saveState()) { state = previous; return; }
+      closeModal();
+      renderApp();
+      const copies = items.reduce((sum, item) => sum + item.qty, 0);
+      showToast(`Purchase saved: ${copies} ${copies === 1 ? 'copy' : 'copies'} added to stock`);
     }
 
     function allocationAvailableToAdd(bookId, eventId) {
@@ -4857,10 +4926,60 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
 
     function openEventModal(eventId, presetLocationId) {
       const ev = eventId ? getEvent(eventId) : null, nextCode = 'PAG-EVT-' + String(state.events.length + 1).padStart(3, '0');
-      openModal(ev ? 'Edit Bookstall Event' : 'Create Bookstall Event', `<form onsubmit="saveEventForm(event, '${esc(eventId || '')}')" class="space-y-3.5"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-xs text-zinc-400 mb-1">Event Name *</label><input name="name" required value="${esc(ev ? ev.name : '')}" class="mono-input" /></div><div><label class="block text-xs text-zinc-400 mb-1">Unique Event ID</label><input name="code" value="${esc(ev ? ev.code : nextCode)}" class="mono-input font-mono" /></div><div><label class="block text-xs text-zinc-400 mb-1">Date</label><input name="date" type="date" value="${esc(ev ? ev.date : todayStr())}" class="mono-input" /></div><div><label class="block text-xs text-zinc-400 mb-1">Timings</label><input name="timings" value="${esc(ev ? ev.timings : '08:00 AM – 12:00 PM')}" class="mono-input" /></div><div><label class="block text-xs text-zinc-400 mb-1">Location</label><select name="locationId" class="mono-input"><option value="">Select Location...</option>${state.locations.filter(l => !l.archived || l.id === ev?.locationId).map(l => `<option value="${esc(l.id)}" ${(ev ? ev.locationId : presetLocationId)===l.id?'selected':''}>${esc(l.name)}${l.archived ? ' (removed)' : ''}</option>`).join('')}</select></div><div><label class="block text-xs text-zinc-400 mb-1">Status</label><select name="status" class="mono-input">${EVENT_STATUSES.map(st => `<option value="${esc(st)}" ${(ev ? ev.status : 'Planned')===st?'selected':''}>${esc(st)}</option>`).join('')}</select></div><div class="sm:col-span-2"><label class="block text-xs text-zinc-400 mb-1">Event Coordinator</label><select name="coordinatorId" class="mono-input"><option value="">Unassigned</option>${state.volunteers.map(v => `<option value="${esc(v.id)}" ${ev && ev.coordinatorId===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div></div><div><label class="block text-xs text-zinc-400 mb-1">Participating Volunteers</label><div class="grid grid-cols-2 gap-1.5 p-3 rounded-xl bg-[#070709] border border-white/[0.08] max-h-32 overflow-y-auto">${state.volunteers.map(v => `<label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer"><input type="checkbox" name="volunteerIds" value="${esc(v.id)}" ${ev && (ev.volunteerIds||[]).includes(v.id)?'checked':''} class="accent-white" /><span>${esc(v.name)}</span></label>`).join('')}</div></div><div><label class="block text-xs text-zinc-400 mb-1">Additional Notes</label><textarea name="notes" rows="2" class="mono-input">${esc(ev ? ev.notes : '')}</textarea></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button><button type="submit" class="btn-primary">${ev ? 'Update Event' : 'Create Event'}</button></div></form>`);
+      openModal(ev ? 'Edit Bookstall Event' : 'Create Bookstall Event', `<form onsubmit="saveEventForm(event, '${esc(eventId || '')}')" class="space-y-3.5"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-xs text-zinc-400 mb-1">Event Name *</label><input name="name" required value="${esc(ev ? ev.name : '')}" class="mono-input" /></div><div><label class="block text-xs text-zinc-400 mb-1">Unique Event ID</label><input name="code" value="${esc(ev ? ev.code : nextCode)}" class="mono-input font-mono" /></div><div><label class="block text-xs text-zinc-400 mb-1">Date</label><input name="date" type="date" value="${esc(ev ? ev.date : todayStr())}" class="mono-input" /></div><div><label class="block text-xs text-zinc-400 mb-1">Timings</label><input name="timings" value="${esc(ev ? ev.timings : '08:00 AM – 12:00 PM')}" class="mono-input" /></div><div><label class="block text-xs text-zinc-400 mb-1">Location</label><select name="locationId" class="mono-input"><option value="">Select Location...</option>${state.locations.filter(l => !l.archived || l.id === ev?.locationId).map(l => `<option value="${esc(l.id)}" ${(ev ? ev.locationId : presetLocationId)===l.id?'selected':''}>${esc(l.name)}${l.archived ? ' (removed)' : ''}</option>`).join('')}</select></div><div><label class="block text-xs text-zinc-400 mb-1">Status</label><select name="status" class="mono-input">${EVENT_STATUSES.map(st => `<option value="${esc(st)}" ${(ev ? ev.status : 'Planned')===st?'selected':''}>${esc(st)}</option>`).join('')}</select></div><div class="sm:col-span-2"><label class="block text-xs text-zinc-400 mb-1">Event Coordinator</label><select name="coordinatorId" class="mono-input"><option value="">Unassigned</option>${state.volunteers.map(v => `<option value="${esc(v.id)}" ${ev && ev.coordinatorId===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div></div><div><label class="block text-xs text-zinc-400 mb-1">Participating Volunteers</label><div class="grid grid-cols-2 gap-1.5 p-3 rounded-xl bg-[#070709] border border-white/[0.08] max-h-32 overflow-y-auto">${state.volunteers.map(v => `<label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer"><input type="checkbox" name="volunteerIds" value="${esc(v.id)}" ${ev && (ev.volunteerIds||[]).includes(v.id)?'checked':''} class="accent-white" /><span>${esc(v.name)}</span></label>`).join('')}</div></div><div><label class="block text-xs text-zinc-400 mb-1" for="bookstall-banner">Next Bookstall picture</label>
+        <input id="bookstall-banner" type="file" accept="image/*" name="bannerFile" class="mono-input text-xs" />
+        ${ev?.posterUrl ? `<img class="mt-2 rounded-lg" width="144" src="${esc(mediaSrc(ev.posterUrl))}" alt="Current bookstall picture"><label class="inline-flex gap-2 items-center text-xs mt-2"><input type="checkbox" name="removeBanner"> Use the default picture</label>` : ''}
+      </div><div><label class="block text-xs text-zinc-400 mb-1">Additional Notes</label><textarea name="notes" rows="2" class="mono-input">${esc(ev ? ev.notes : '')}</textarea></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button><button type="submit" class="btn-primary">${ev ? 'Update Event' : 'Create Event'}</button></div></form>`);
     }
 
-    function saveEventForm(e, eventId) { e.preventDefault(); const fd = new FormData(e.target), locId = String(fd.get('locationId') || ''), payload = { name: String(fd.get('name')).trim(), code: String(fd.get('code') || 'PAG-EVT').trim(), date: String(fd.get('date') || ''), timings: String(fd.get('timings') || '').trim(), locationId: locId, status: EVENT_STATUSES.includes(fd.get('status')) ? fd.get('status') : 'Planned', coordinatorId: String(fd.get('coordinatorId') || ''), volunteerIds: fd.getAll('volunteerIds').map(String), notes: String(fd.get('notes') || '').trim() }; if (locId) { const loc = getLocation(locId); if (loc && loc.type === 'potential' && payload.status !== 'Cancelled') loc.type = 'visited'; } if (eventId) { const ex = getEvent(eventId); if (ex) Object.assign(ex, payload); showToast('Event updated'); } else { state.events.push({ id: uid('evt'), posterUrl: '', reconciled: false, ...payload }); showToast('Event created'); } saveState(); closeModal(); renderApp(); }
+    async function saveEventForm(event, eventId) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fd = new FormData(form);
+      const oldEvent = eventId ? getEvent(eventId) : null;
+      if (eventId && !oldEvent) return;
+      const button = form.querySelector('[type="submit"]');
+      button.disabled = true;
+      const file = fd.get('bannerFile');
+      let uploaded = '';
+      try {
+        if (file?.size) {
+          uploaded = await new Promise(resolve => readImageFile(file, 1400, resolve));
+          if (!uploaded) { showToast('Could not save the bookstall picture', 'err'); return; }
+        }
+        const locationId = String(fd.get('locationId') || '');
+        const posterUrl = uploaded || (fd.has('removeBanner') ? '' : oldEvent?.posterUrl || '');
+        const record = {
+          ...(oldEvent || { id: uid('evt'), reconciled: false }),
+          name: String(fd.get('name')).trim(),
+          code: String(fd.get('code') || 'PAG-EVT').trim(),
+          date: String(fd.get('date') || ''),
+          timings: String(fd.get('timings') || '').trim(),
+          locationId,
+          status: EVENT_STATUSES.includes(fd.get('status')) ? fd.get('status') : 'Planned',
+          coordinatorId: String(fd.get('coordinatorId') || ''),
+          volunteerIds: fd.getAll('volunteerIds').map(String),
+          notes: String(fd.get('notes') || '').trim(),
+          posterUrl
+        };
+        const previous = state;
+        state = {
+          ...state,
+          events: oldEvent ? state.events.map(stall => stall.id === eventId ? record : stall) : [...state.events, record],
+          locations: state.locations.map(location =>
+            location.id === locationId && location.type === 'potential' && record.status !== 'Cancelled'
+              ? { ...location, type: 'visited' } : location)
+        };
+        if (!saveState()) { state = previous; mediaDrop(uploaded); return; }
+        if (oldEvent?.posterUrl !== posterUrl) mediaDrop(oldEvent?.posterUrl);
+        closeModal();
+        renderApp();
+        showToast(oldEvent ? 'Event updated' : 'Event created');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     function openMergeEventsModal() { if (state.events.length < 2) { showToast('Need at least 2 events to merge', 'warn'); return; } openModal('Merge Two Bookstalls Into One Event', `<form onsubmit="executeMergeEvents(event)" class="space-y-3.5"><p class="text-xs text-zinc-400">All allocations, sales, expenses, attendance, and photos from the secondary event will be merged into the primary event.</p><div><label class="block text-xs text-zinc-400 mb-1">Primary Event (Keep) *</label><select name="targetId" class="mono-input">${state.events.map(e => `<option value="${esc(e.id)}">${esc(e.code)} — ${esc(e.name)}</option>`).join('')}</select></div><div><label class="block text-xs text-zinc-400 mb-1">Secondary Event (Merge &amp; Remove) *</label><select name="sourceId" class="mono-input">${state.events.map((e, idx) => `<option value="${esc(e.id)}" ${idx===1?'selected':''}>${esc(e.code)} — ${esc(e.name)}</option>`).join('')}</select></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button><button type="submit" class="btn-primary">Merge Bookstalls</button></div></form>`); }
     function executeMergeEvents(e) { e.preventDefault(); const fd = new FormData(e.target), targetId = String(fd.get('targetId')), sourceId = String(fd.get('sourceId')); if (targetId === sourceId) { showToast('Select two different events', 'err'); return; } const target = getEvent(targetId), source = getEvent(sourceId); if (!target || !source) return; target.volunteerIds = [...new Set([...(target.volunteerIds||[]), ...(source.volunteerIds||[])])]; if (source.attendanceRecorded) target.attendanceRecorded = true; target.notes = [target.notes, 'Merged with ' + source.name + ': ' + source.notes].filter(Boolean).join('\n'); ['allocations','sales','expenses','attendance','photos','videos','posters'].forEach(k => state[k].forEach(x => { if (x.eventId === sourceId) x.eventId = targetId; })); state.events = state.events.filter(ev => ev.id !== sourceId); saveState(); closeModal(); renderApp(); showToast('Merged into ' + target.name); }
     function openEventDetailModal(eventId) { const ev = getEvent(eventId); if (!ev) return; const loc = getLocation(ev.locationId), coord = getVolunteer(ev.coordinatorId), allocs = state.allocations.filter(a => a.eventId === ev.id), sales = state.sales.filter(s => s.eventId === ev.id), exps = state.expenses.filter(x => x.eventId === ev.id), photos = state.photos.filter(p => p.eventId === ev.id), att = state.attendance.filter(a => a.eventId === ev.id); openModal(`${ev.code} — ${ev.name}`, `<div class="space-y-4"><div class="flex flex-wrap items-center justify-between gap-2">${statusBadge(ev.status)}<span class="text-xs text-zinc-400">${esc(ev.date)} • ${esc(ev.timings)}</span></div><div class="p-4 rounded-xl bg-[#070709] border border-white/[0.08] text-xs space-y-1.5"><div><strong class="text-zinc-300">Location:</strong> ${esc(loc ? loc.name + ' — ' + loc.address : 'TBA')}</div><div><strong class="text-zinc-300">Coordinator:</strong> ${esc(coord ? coord.name : 'Unassigned')}</div>${ev.notes ? `<div><strong class="text-zinc-300">Notes:</strong> ${esc(ev.notes)}</div>` : ''}</div><div class="grid grid-cols-3 gap-2.5 text-center"><div class="p-3 rounded-xl bg-[#070709] border border-white/[0.06]"><div class="text-[11px] text-zinc-400">Books Sold</div><div class="text-lg font-bold text-white tabular-nums">${sales.reduce((a,s)=>a+s.qty,0)}</div></div><div class="p-3 rounded-xl bg-[#070709] border border-white/[0.06]"><div class="text-[11px] text-zinc-400">Revenue</div><div class="text-lg font-bold text-emerald-400 tabular-nums">${fmtINR(sales.reduce((a,s)=>a+s.qty*s.actualPrice,0))}</div></div><div class="p-3 rounded-xl bg-[#070709] border border-white/[0.06]"><div class="text-[11px] text-zinc-400">Expenses</div><div class="text-lg font-bold text-rose-400 tabular-nums">${fmtINR(exps.reduce((a,x)=>a+x.amount,0))}</div></div></div><div><div class="text-xs font-semibold text-zinc-300 mb-1.5">Allocated Books (${allocs.length})</div><div class="flex flex-wrap gap-1.5">${allocs.length ? allocs.map(a => { const bk = getBook(a.bookId); return `<span class="text-xs px-2.5 py-1 rounded-lg bg-[#070709] border border-white/[0.08]">${esc(bk?bk.title:a.bookId)}: <strong>${a.allocatedQty}</strong></span>`; }).join('') : '<span class="text-xs text-zinc-500">None allocated</span>'}</div></div><div><div class="text-xs font-semibold text-zinc-300 mb-1.5">Attendance (${att.length})</div><div class="flex flex-wrap gap-1.5">${att.length ? att.map(a => { const v = getVolunteer(a.volunteerId); return `<span class="text-xs px-2.5 py-1 rounded-lg bg-[#070709] border border-white/[0.08]">${esc(v?v.name:a.volunteerId)} (${esc(a.status)})</span>`; }).join('') : '<span class="text-xs text-zinc-500">No attendance logged yet</span>'}</div></div>${photos.length ? `<div><div class="text-xs font-semibold text-zinc-300 mb-1.5">Event Photos (${photos.length})</div><div class="grid grid-cols-3 gap-2">${photos.map(p => `<img src="${esc(mediaSrc(p.src))}" alt="${esc(p.caption)}" class="w-full h-20 object-cover rounded-lg border border-white/[0.08]" />`).join('')}</div></div>` : ''}</div>`); }
@@ -5635,8 +5754,8 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
       }
       if (typing) return;
       if (ui.screen === 'logon') {
-        if (e.key === '1') enterAsVisitor();
-        else if (e.key === '2') navDash('overview');
+        if (e.key === '1') navPublic('home');
+        else if (e.key === '2') window.location.assign('workspace.html');
       } else if (ui.screen === 'dashboard' && e.key === '/') {
         e.preventDefault();
         openCommandPalette();
@@ -5648,16 +5767,36 @@ html.light .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) { border-c
         mediaDB = await withTimeout(openMediaDB(), 2500, null);
         if (mediaDB) {
           await withTimeout(mediaLoadAll(), 5000, null);
-          await withTimeout(migrateInlineMedia(), 10000, 0);
-          pruneOrphanMedia();
+          if (location.pathname.endsWith('/workspace.html')) {
+            await withTimeout(migrateInlineMedia(), 10000, 0);
+            pruneOrphanMedia();
+          }
         }
       } catch (e) {
         mediaDB = null;
         console.warn('Separate picture storage is unavailable; pictures will be kept with the records.', e);
       }
-      if (location.hash) applyRoute(location.hash);
-      else navDash('overview');
+      const file = location.pathname.split('/').pop();
+      const homeRoute = { 'home.html': '#/home', 'books.html': '#/books', 'workspace.html': '#/dash/overview' }[file] || '#/';
+      applyRoute(location.hash.startsWith('#/') ? location.hash : homeRoute);
+      if (file === 'books.html' && /^#(english|hindi)$/i.test(location.hash)) {
+        const language = location.hash.slice(1);
+        setPublicBookLanguage(language[0].toUpperCase() + language.slice(1).toLowerCase());
+      }
+      if (location.hash === '#contact') document.getElementById('public-footer')?.scrollIntoView();
     }
+    async function refreshPublicData() {
+      if (ui.screen !== 'public') return;
+      state = loadState();
+      if (mediaDB) await withTimeout(mediaLoadAll(), 5000, undefined);
+      if (ui.screen === 'public') renderApp();
+    }
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) refreshPublicData();
+    });
+    window.addEventListener('storage', event => {
+      if (event.key === STORAGE_KEY && event.storageArea === localStorage) refreshPublicData();
+    });
     window.addEventListener('DOMContentLoaded', boot);
   </script>
 </body>
